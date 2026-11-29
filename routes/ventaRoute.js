@@ -5,8 +5,8 @@ const { verifyToken, requireAdmin, requireSalesAccess } = require('../middleware
 const ventaRouter = express.Router();
 
 ventaRouter.post('/registrar', verifyToken, requireSalesAccess, registrarVenta);
-ventaRouter.get('/ventas', verifyToken, requireAdmin, obtenerVentas);
-ventaRouter.get('/ventas/:id', verifyToken, requireAdmin, obtenerVentaPorId);
+ventaRouter.get('/ventas', verifyToken, obtenerVentas);
+ventaRouter.get('/ventas/:id', verifyToken, obtenerVentaPorId);
 ventaRouter.delete('/ventas/:id', verifyToken, requireAdmin, eliminarVenta);
 
 module.exports = ventaRouter;
