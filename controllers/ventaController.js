@@ -120,4 +120,27 @@ const eliminarVenta = async (req, res) => {
     }
 };
 
-module.exports = { registrarVenta, obtenerVentas, obtenerVentaPorId, eliminarVenta };
+const agregarComentario = async (req, res) => {
+    try {
+        const texto = String(req.body?.texto || '').trim();
+        if (!texto) {
+            return res.status(400).json({ error: 'El comentario no puede estar vacío' });
+        }
+
+        const venta = await Venta.findById(req.params.id);
+        if (!venta) return res.status(404).json({ error: 'Venta no encontrada' });
+
+        venta.comentarios.push({
+            texto,
+            autor: req.user?.username || 'Desconocido'
+        });
+        await venta.save();
+
+        res.status(200).json(venta);
+    } catch (error) {
+        console.error('Error al agregar el comentario:', error);
+        res.status(500).json({ error: 'Error al agregar el comentario' });
+    }
+};
+
+module.exports = { registrarVenta, obtenerVentas, obtenerVentaPorId, eliminarVenta, agregarComentario };

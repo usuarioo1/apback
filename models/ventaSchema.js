@@ -13,7 +13,14 @@ const ventaSchema = new mongoose.Schema({
         }
     ],
     total: { type: Number, required: true },
-    fecha: { type: Date, default: Date.now }
+    fecha: { type: Date, default: Date.now },
+    comentarios: [
+        {
+            texto: { type: String, required: true, trim: true },
+            autor: { type: String, required: true },
+            fecha: { type: Date, default: Date.now }
+        }
+    ]
 });
 
 const Venta = mongoose.model('Venta', ventaSchema);
