@@ -143,4 +143,21 @@ const agregarComentario = async (req, res) => {
     }
 };
 
-module.exports = { registrarVenta, obtenerVentas, obtenerVentaPorId, eliminarVenta, agregarComentario };
+const actualizarRevisada = async (req, res) => {
+    try {
+        const revisada = Boolean(req.body?.revisada);
+        const venta = await Venta.findByIdAndUpdate(
+            req.params.id,
+            { revisada },
+            { new: true }
+        );
+        if (!venta) return res.status(404).json({ error: 'Venta no encontrada' });
+
+        res.status(200).json({ _id: venta._id, revisada: Boolean(venta.revisada) });
+    } catch (error) {
+        console.error('Error al actualizar estado de revisión de la venta:', error);
+        res.status(500).json({ error: 'Error al actualizar el estado de la venta' });
+    }
+};
+
+module.exports = { registrarVenta, obtenerVentas, obtenerVentaPorId, eliminarVenta, agregarComentario, actualizarRevisada };

@@ -14,6 +14,7 @@ const ventaSchema = new mongoose.Schema({
     ],
     total: { type: Number, required: true },
     fecha: { type: Date, default: Date.now },
+    revisada: { type: Boolean, default: false },
     comentarios: [
         {
             texto: { type: String, required: true, trim: true },
