@@ -15,6 +15,8 @@ const cantidadPositiva = (valor) => {
     return numero;
 };
 
+const escaparRegex = (texto) => String(texto ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const registrarVenta = async (req, res) => {
     try {
         console.log("Recibiendo venta:", req.body); // DEBUG
@@ -22,9 +24,38 @@ const registrarVenta = async (req, res) => {
         const { productos, total } = req.body;
         if (!productos || productos.length === 0) return res.status(400).json({ error: "No hay productos en la venta" });
 
+        const productosNormalizados = productos.map((item) => ({
+            ...item,
+            numeroBoleta: String(item?.numeroBoleta ?? '').trim(),
+        }));
+
+        const numerosBoleta = Array.from(
+            new Set(
+                productosNormalizados
+                    .map((item) => item.numeroBoleta)
+                    .filter(Boolean)
+            )
+        );
+
+        if (numerosBoleta.length === 0) {
+            return res.status(400).json({ error: "Debe ingresar un número de boleta válido" });
+        }
+
+        const regexBoletas = numerosBoleta.map((num) => new RegExp(`^\\s*${escaparRegex(num)}\\s*$`, 'i'));
+        const ventaExistente = await Venta.findOne({
+            'productos.numeroBoleta': { $in: regexBoletas }
+        }).select('_id productos.numeroBoleta');
+
+        if (ventaExistente) {
+            return res.status(409).json({
+                codigo: 'BOLETA_DUPLICADA',
+                error: 'Este número de boleta ya existe. Verifique sus ventas.'
+            });
+        }
+
         const cantidadesPorProducto = new Map();
 
-        for (const item of productos) {
+        for (const item of productosNormalizados) {
             const productoId = String(item?.producto || '').trim();
             const cantidad = cantidadPositiva(item?.cantidad);
 
@@ -38,7 +69,7 @@ const registrarVenta = async (req, res) => {
             );
         }
 
-        const nuevaVenta = new Venta({ productos, total });
+        const nuevaVenta = new Venta({ productos: productosNormalizados, total });
         await nuevaVenta.validate();
 
         const productosActualizados = [];
