@@ -14,7 +14,8 @@ const {
 } = require('../controllers/ProductosPuntoDeVentaController');
 const {
     registrarMovimientoBodega,
-    obtenerMovimientosBodega
+    obtenerMovimientosBodega,
+    actualizarParaTiendaMovimiento
 } = require('../controllers/movimientoBodegaController');
 const { verifyToken, requireAdmin } = require('../middleware/auth');
 
@@ -23,6 +24,9 @@ ProductoPuntoDeVentaRouter.use(verifyToken);
 ProductoPuntoDeVentaRouter.route('/productosPuntoDeVenta/movimientos')
     .get(obtenerMovimientosBodega)
     .post(requireAdmin, registrarMovimientoBodega);
+
+ProductoPuntoDeVentaRouter.route('/productosPuntoDeVenta/movimientos/:id/paraTienda')
+    .patch(requireAdmin, actualizarParaTiendaMovimiento);
 
 ProductoPuntoDeVentaRouter.route('/productosPuntoDeVenta/abastecerTienda')
     .put(requireAdmin, abastecerStockTienda);

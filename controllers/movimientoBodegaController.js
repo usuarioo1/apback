@@ -29,13 +29,14 @@ const normalizarProductoMovimiento = async (item) => {
 
     let producto = null;
     try {
-        producto = await ProductoPuntoDeVenta.findById(productoId).select('nombre codigo_de_barras mayorista');
+        producto = await ProductoPuntoDeVenta.findById(productoId).select('nombre codigo_de_barras mayorista tipo_de_joya');
     } catch (error) {
         producto = null;
     }
 
     const nombre = String(item?.nombre || producto?.nombre || '').trim().slice(0, 300);
     const codigo = String(item?.codigo_de_barras || producto?.codigo_de_barras || '').trim().slice(0, 100);
+    const tipoDeJoya = String(item?.tipo_de_joya || producto?.tipo_de_joya || '').trim().slice(0, 100);
 
     const mayoristaBruto = item?.mayorista ?? producto?.mayorista;
     const mayorista = Number.isFinite(Number(mayoristaBruto)) ? Number(mayoristaBruto) : null;
@@ -44,6 +45,7 @@ const normalizarProductoMovimiento = async (item) => {
         producto: productoId,
         nombre,
         codigo_de_barras: codigo,
+        tipo_de_joya: tipoDeJoya,
         cantidad,
         mayorista
     };
@@ -51,7 +53,7 @@ const normalizarProductoMovimiento = async (item) => {
 
 const registrarMovimientoBodega = async (req, res) => {
     try {
-        const { tipo, destino, productos } = req.body;
+        const { tipo, destino, productos, paraTienda } = req.body;
 
         if (!TIPOS_VALIDOS.has(tipo)) {
             return res.status(400).json({ error: "Tipo de movimiento inválido. Debe ser 'traslado' o 'abastecer'" });
@@ -78,6 +80,7 @@ const registrarMovimientoBodega = async (req, res) => {
         const nuevoMovimiento = new MovimientoBodega({
             tipo,
             destino: normalizarDestino(destino),
+            paraTienda: tipo === 'traslado' ? Boolean(paraTienda) : false,
             usuario: req.user?.username || req.user?.email || '',
             productos: productosNormalizados,
             totalProductos: productosNormalizados.length,
@@ -99,11 +102,17 @@ const registrarMovimientoBodega = async (req, res) => {
 
 const obtenerMovimientosBodega = async (req, res) => {
     try {
-        const { tipo, limite, desde } = req.query;
+        const { tipo, limite, desde, paraTienda } = req.query;
 
         const filtro = {};
         if (TIPOS_VALIDOS.has(tipo)) {
             filtro.tipo = tipo;
+        }
+        if (paraTienda === 'true') {
+            filtro.tipo = 'traslado';
+            filtro.paraTienda = true;
+        } else if (paraTienda === 'false') {
+            filtro.paraTienda = { $ne: true };
         }
         if (desde && !Number.isNaN(Date.parse(desde))) {
             filtro.fecha = { $gte: new Date(desde) };
@@ -123,4 +132,39 @@ const obtenerMovimientosBodega = async (req, res) => {
     }
 };
 
-module.exports = { registrarMovimientoBodega, obtenerMovimientosBodega };
+const actualizarParaTiendaMovimiento = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ error: 'ID de movimiento inválido' });
+        }
+
+        const movimiento = await MovimientoBodega.findById(id);
+        if (!movimiento) {
+            return res.status(404).json({ error: 'Movimiento no encontrado' });
+        }
+
+        if (movimiento.tipo !== 'traslado') {
+            return res.status(400).json({ error: 'Solo los movimientos de traslado pueden marcarse para tienda' });
+        }
+
+        movimiento.paraTienda = Boolean(req.body?.paraTienda);
+        await movimiento.save();
+
+        res.status(200).json({
+            mensaje: movimiento.paraTienda
+                ? 'Movimiento marcado para tienda'
+                : 'Movimiento quitado de tienda',
+            movimiento
+        });
+    } catch (error) {
+        console.error('Error al actualizar el estado paraTienda del movimiento:', error);
+        res.status(500).json({ error: 'Error al actualizar el movimiento', detalle: error.message });
+    }
+};
+
+module.exports = {
+    registrarMovimientoBodega,
+    obtenerMovimientosBodega,
+    actualizarParaTiendaMovimiento
+};
