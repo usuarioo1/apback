@@ -18,6 +18,7 @@ const cadenasRoute = require('./routes/cadenasRoute');
 const accesoriosRoute = require('./routes/accesoriosRoute');
 const puntoDeVentaRoute = require('./routes/productosPuntoDeVentaRoute');
 const ventaRouter = require('./routes/ventaRoute');
+const clienteRouter = require('./routes/clienteRoute');
 
 // instacioamiento de express
 const app = express();
@@ -46,6 +47,7 @@ app.use(cadenasRoute)
 app.use(accesoriosRoute)
 app.use(puntoDeVentaRoute)
 app.use(ventaRouter)
+app.use(clienteRouter)
 
 
 // coneccion al puerto

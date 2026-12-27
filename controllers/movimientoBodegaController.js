@@ -1,5 +1,6 @@
 const MovimientoBodega = require('../models/movimientoBodegaSchema');
 const ProductoPuntoDeVenta = require('../models/productoPuntoDeVentaSchema');
+const Cliente = require('../models/clienteSchema');
 const mongoose = require('mongoose');
 
 const TIPOS_VALIDOS = new Set(['traslado', 'abastecer']);
@@ -53,7 +54,7 @@ const normalizarProductoMovimiento = async (item) => {
 
 const registrarMovimientoBodega = async (req, res) => {
     try {
-        const { tipo, destino, productos, paraTienda } = req.body;
+        const { tipo, destino, productos, paraTienda, cliente } = req.body;
 
         if (!TIPOS_VALIDOS.has(tipo)) {
             return res.status(400).json({ error: "Tipo de movimiento inválido. Debe ser 'traslado' o 'abastecer'" });
@@ -75,12 +76,32 @@ const registrarMovimientoBodega = async (req, res) => {
             return res.status(400).json({ error: 'No hay productos válidos para registrar el movimiento' });
         }
 
+        const esParaTienda = tipo === 'traslado' ? Boolean(paraTienda) : false;
+        let clienteId = null;
+        let clienteNombre = '';
+
+        if (tipo === 'traslado' && !esParaTienda && typeof cliente === 'string' && mongoose.isValidObjectId(cliente)) {
+            try {
+                const clienteDoc = await Cliente.findById(cliente).select('nombre');
+                if (clienteDoc) {
+                    clienteId = clienteDoc._id;
+                    clienteNombre = String(clienteDoc.nombre || '').trim().slice(0, 200);
+                }
+            } catch (err) {
+                clienteId = null;
+                clienteNombre = '';
+            }
+        }
+
+        const destinoNormalizado = normalizarDestino(destino) || clienteNombre;
         const totalUnidades = productosNormalizados.reduce((total, p) => total + p.cantidad, 0);
 
         const nuevoMovimiento = new MovimientoBodega({
             tipo,
-            destino: normalizarDestino(destino),
-            paraTienda: tipo === 'traslado' ? Boolean(paraTienda) : false,
+            destino: destinoNormalizado,
+            paraTienda: esParaTienda,
+            cliente: clienteId,
+            clienteNombre,
             usuario: req.user?.username || req.user?.email || '',
             productos: productosNormalizados,
             totalProductos: productosNormalizados.length,
@@ -102,7 +123,7 @@ const registrarMovimientoBodega = async (req, res) => {
 
 const obtenerMovimientosBodega = async (req, res) => {
     try {
-        const { tipo, limite, desde, paraTienda } = req.query;
+        const { tipo, limite, desde, paraTienda, cliente } = req.query;
 
         const filtro = {};
         if (TIPOS_VALIDOS.has(tipo)) {
@@ -113,6 +134,12 @@ const obtenerMovimientosBodega = async (req, res) => {
             filtro.paraTienda = true;
         } else if (paraTienda === 'false') {
             filtro.paraTienda = { $ne: true };
+        }
+        if (cliente) {
+            if (!mongoose.isValidObjectId(cliente)) {
+                return res.status(400).json({ error: 'ID de cliente inválido' });
+            }
+            filtro.cliente = cliente;
         }
         if (desde && !Number.isNaN(Date.parse(desde))) {
             filtro.fecha = { $gte: new Date(desde) };
