@@ -491,18 +491,63 @@ const getOrderById = async (req, res) => {
 // =========================
 const updateOrder = async (req, res) => {
     const { id } = req.params;
-    const { nombre, email, telefono, rut, region, direccion, referencia, cartItems, total } = req.body;
+    const { nombre, email, telefono, rut, region, direccion, referencia, cartItems, total, enviado } = req.body;
 
     try {
-        const updatedOrder = await Order.findByIdAndUpdate(id, {
-            nombre, email, telefono, rut, region, direccion, referencia, cartItems, total
-        }, { new: true });
+        const updateFields = {};
+        if (nombre !== undefined) updateFields.nombre = nombre;
+        if (email !== undefined) updateFields.email = email;
+        if (telefono !== undefined) updateFields.telefono = telefono;
+        if (rut !== undefined) updateFields.rut = rut;
+        if (region !== undefined) updateFields.region = region;
+        if (direccion !== undefined) updateFields.direccion = direccion;
+        if (referencia !== undefined) updateFields.referencia = referencia;
+        if (cartItems !== undefined) updateFields.cartItems = cartItems;
+        if (total !== undefined) updateFields.total = total;
+        if (typeof enviado === 'boolean') {
+            updateFields.enviado = enviado;
+            updateFields.fechaEnvio = enviado ? new Date() : null;
+        }
+
+        const updatedOrder = await Order.findByIdAndUpdate(id, updateFields, { new: true });
 
         if (!updatedOrder) return res.status(404).json({ message: 'Orden no encontrada' });
         res.status(200).json({ message: 'Orden actualizada exitosamente', order: updatedOrder });
     } catch (error) {
         console.error('Error al actualizar la orden:', error);
         res.status(500).json({ error: 'Error al actualizar la orden' });
+    }
+};
+
+// =========================
+// ACTUALIZAR ESTADO DE ENVÍO
+// =========================
+const updateOrderEnvio = async (req, res) => {
+    const { id } = req.params;
+    const { enviado } = req.body;
+
+    if (typeof enviado !== 'boolean') {
+        return res.status(400).json({ message: 'El campo enviado debe ser booleano' });
+    }
+
+    try {
+        const updatedOrder = await Order.findByIdAndUpdate(
+            id,
+            {
+                enviado,
+                fechaEnvio: enviado ? new Date() : null
+            },
+            { new: true }
+        );
+
+        if (!updatedOrder) return res.status(404).json({ message: 'Orden no encontrada' });
+        res.status(200).json({
+            message: enviado ? 'Orden marcada como enviada' : 'Envío marcado como pendiente',
+            order: updatedOrder
+        });
+    } catch (error) {
+        console.error('Error al actualizar el estado de envío:', error);
+        res.status(500).json({ error: 'Error al actualizar el estado de envío' });
     }
 };
 
@@ -527,6 +572,7 @@ module.exports = {
     getAllOrders,
     getOrderById,
     updateOrder,
+    updateOrderEnvio,
     deleteOrder,
     updateOrderStatusFromMP
 };

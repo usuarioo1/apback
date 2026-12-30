@@ -39,6 +39,8 @@ const orderSchema = new mongoose.Schema({
 
     mercadoPagoId: { type: String }, // Para relacionar con Mercado Pago
     status: { type: String, enum: ['pendiente', 'pagada', 'rechazada'], default: 'pendiente' },
+    enviado: { type: Boolean, default: false },
+    fechaEnvio: { type: Date, default: null },
     date: { type: Date, default: Date.now }
 });
 

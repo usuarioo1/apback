@@ -4,6 +4,7 @@ const {
     getAllOrders, 
     getOrderById, 
     updateOrder, 
+    updateOrderEnvio,
     deleteOrder,
     confirmOrderAndReduceStock,
     updateOrderStatusFromMP
@@ -21,6 +22,9 @@ orderRoute.route('/orders/:id')
     .get(getOrderById)
     .put(updateOrder)
     .delete(deleteOrder);
+
+// Actualizar estado de envío de la orden
+orderRoute.patch('/orders/:id/envio', updateOrderEnvio);
 
 // Confirmar manualmente y descontar stock
 orderRoute.post('/orders/:id/confirm', confirmOrderAndReduceStock);
