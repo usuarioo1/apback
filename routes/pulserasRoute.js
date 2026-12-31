@@ -11,22 +11,23 @@ const {
 } = require('../controllers/pulserasController');
 
 const pulserasRoute = express.Router();
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 pulserasRoute.route('/pulseras')
     .get(getPulseras)
-    .post(createPulsera);
+    .post(verifyToken, requireAdmin, createPulsera);
 
 // La ruta de reduceStock debe ir antes de las rutas con parámetros
 pulserasRoute.route('/pulseras/reduceStock')
-    .post(reduceStock);
+    .post(verifyToken, requireAdmin, reduceStock);
 
 pulserasRoute.route('/pulseras/:id')
     .get(getPulseraById)
-    .put(updatePulsera)
-    .delete(deletePulsera);
+    .put(verifyToken, requireAdmin, updatePulsera)
+    .delete(verifyToken, requireAdmin, deletePulsera);
 
 // Ruta para subir imagen a una pulsera específica
 pulserasRoute.route('/pulseras/:id/imagen')
-    .post(subirImagenPulsera);
+    .post(verifyToken, requireAdmin, subirImagenPulsera);
 
 module.exports = pulserasRoute;

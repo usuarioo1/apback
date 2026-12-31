@@ -1,8 +1,9 @@
 const express = require('express');
 const mailRouter = express.Router();
 const sendEmail = require('../config/nodemailer'); // Importa la función para enviar correos
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
-mailRouter.post('/send-tracking', (req, res) => {
+mailRouter.post('/send-tracking', verifyToken, requireAdmin, (req, res) => {
   const { email, trackingCode, orderDetails, shippingMethod } = req.body;
 
   // Verificar que los datos estén presentes

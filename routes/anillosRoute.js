@@ -10,17 +10,18 @@ const {
 } = require('../controllers/anillosController');
 
 const anillosRoute = express.Router();
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 anillosRoute.route('/anillos')
     .get(getAnillos)
-    .post(createAnillo);
+    .post(verifyToken, requireAdmin, createAnillo);
 
 anillosRoute.route('/anillos/:id')
     .get(getAnilloById)
-    .put(updateAnillo)
-    .delete(deleteAnillo);
+    .put(verifyToken, requireAdmin, updateAnillo)
+    .delete(verifyToken, requireAdmin, deleteAnillo);
 
 anillosRoute.route('/anillos/reduceStock')
-    .post(reduceStock);
+    .post(verifyToken, requireAdmin, reduceStock);
 
 module.exports = anillosRoute;

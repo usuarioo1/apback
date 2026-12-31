@@ -11,21 +11,22 @@ const {
 } = require('../controllers/cadenasController');
 
 const cadenasRoute = express.Router();
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 cadenasRoute.route('/cadenas')
     .get(getCadenas)
-    .post(createCadena);
+    .post(verifyToken, requireAdmin, createCadena);
 
 cadenasRoute.route('/cadenas/:id')
     .get(getCadenaById)
-    .put(updateCadena)
-    .delete(deleteCadena);
+    .put(verifyToken, requireAdmin, updateCadena)
+    .delete(verifyToken, requireAdmin, deleteCadena);
 
 // Ruta para subir imagen a una cadena específica
 cadenasRoute.route('/cadenas/:id/imagen')
-    .post(subirImagenCadena);
+    .post(verifyToken, requireAdmin, subirImagenCadena);
 
 cadenasRoute.route('/cadenas/reduceStock')
-    .post(reduceStock);
+    .post(verifyToken, requireAdmin, reduceStock);
 
 module.exports = cadenasRoute;

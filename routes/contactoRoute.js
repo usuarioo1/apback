@@ -9,14 +9,15 @@ const {
 } = require('../controllers/contactoController');
 
 const contactoRoute = express.Router();
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 contactoRoute.route('/contactos')
-    .get(getContactos)
+    .get(verifyToken, requireAdmin, getContactos)
     .post(createContacto);
 
 contactoRoute.route('/contactos/:id')
-    .get(getContactoById)
-    .put(updateContacto)
-    .delete(deleteContacto);
+    .get(verifyToken, requireAdmin, getContactoById)
+    .put(verifyToken, requireAdmin, updateContacto)
+    .delete(verifyToken, requireAdmin, deleteContacto);
 
 module.exports = contactoRoute;

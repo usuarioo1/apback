@@ -10,17 +10,18 @@ const {
 } = require('../controllers/figurasController');
 
 const figurasRoute = express.Router();
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 figurasRoute.route('/figuras')
     .get(getFiguras)
-    .post(createFigura);
+    .post(verifyToken, requireAdmin, createFigura);
 
 figurasRoute.route('/figuras/:id')
     .get(getFiguraById)
-    .put(updateFigura)
-    .delete(deleteFigura);
+    .put(verifyToken, requireAdmin, updateFigura)
+    .delete(verifyToken, requireAdmin, deleteFigura);
 
 figurasRoute.route('/figuras/reduceStock')
-    .post(reduceStock);
+    .post(verifyToken, requireAdmin, reduceStock);
 
 module.exports = figurasRoute;
